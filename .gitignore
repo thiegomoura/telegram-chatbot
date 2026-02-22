@@ -1,0 +1,7 @@
+n8n-data
+postgres-data
+redis-data
+logs
+.env
+*.log
+.vscode/

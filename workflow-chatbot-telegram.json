@@ -1,0 +1,277 @@
+{
+  "name": "workflow-chatbot-telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -896,
+        48
+      ],
+      "id": "4e2fb4ae-6913-4e66-aba1-602d9b852a58",
+      "name": "Telegram Trigger",
+      "webhookId": "c8457d43-c4c5-45dd-b940-8fb8665084ad",
+      "credentials": {
+        "telegramApi": {
+          "id": "bQd1sAtKawZWU7Jt",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }},br"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -448,
+        48
+      ],
+      "id": "5553c4dd-b2cc-4227-9f8e-7d65219a6248",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "4x3403gOBmCZXZ5t",
+          "name": "Open Weather"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5864bcc-6fc1-4f6b-ba71-5efa6358c9a7",
+              "name": "main.temp",
+              "value": "={{ $json.main.temp.round() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "15b3915a-7c8a-4422-9c0c-eec3a4a98c38",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ee0f8ef0-5803-49d7-be8c-8953e5c54ee0",
+              "leftValue": "={{ $json.cod }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -224,
+        48
+      ],
+      "id": "6b4c2d3d-e6c8-4790-8499-011b9f55b991",
+      "name": "Check success response"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=🌤️ A temperatura em {{ $('Standardize input').item.json.queue.split(',')[0] }} é de {{ $json.main.temp }}°C. ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0225cbaf-0e40-4911-927f-1b52aeaef7f1",
+      "name": "Send success text message",
+      "webhookId": "2b218c6d-34ec-46ac-b861-f6337bc9f883",
+      "credentials": {
+        "telegramApi": {
+          "id": "bQd1sAtKawZWU7Jt",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF (ex.: São Paulo,SP).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ],
+      "id": "33bb1ad0-aa42-46e4-8c98-a8f07e4cf10b",
+      "name": "Send error text message",
+      "webhookId": "c924ae1c-e9f5-44a0-bb6b-97eb521407fd",
+      "credentials": {
+        "telegramApi": {
+          "id": "bQd1sAtKawZWU7Jt",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9f91f27-c9a7-464f-9b2b-c6d493194db0",
+              "name": "queue",
+              "value": "={{ $json.message.text.toLowerCase().replaceSpecialChars().trim()}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -672,
+        48
+      ],
+      "id": "a00906ce-fd20-47cc-a83e-4d2438d5c235",
+      "name": "Standardize input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Standardize input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Check success response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Send success text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check success response": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize input": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "83a42eac-9eab-461b-9133-b61c59e15977",
+  "meta": {
+    "instanceId": "4c451313d7ee20a0f56f648187c4a63612cb7f0ba7068e9a9786679443c1b0e9"
+  },
+  "id": "U9bP2GcVKcozb6I6",
+  "tags": [
+    {
+      "updatedAt": "2026-02-18T01:26:54.353Z",
+      "createdAt": "2026-02-18T01:26:54.353Z",
+      "id": "rDHLKkXMLabkZ20c",
+      "name": "Study"
+    }
+  ]
+}
